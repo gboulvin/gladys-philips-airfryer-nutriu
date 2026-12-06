@@ -10,6 +10,8 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-06
+
 ### Added
 
 - Local control of a connected Philips Airfryer (NutriU): power and cooking switches, temperature, remaining time, drawer sensor and state, read over the home network (HTTPS, Philips-Condor challenge), no cloud.
@@ -24,4 +26,5 @@ the notes of the version's GitHub Release.
 
 - The template demo devices, weather provider, scene entries and widget.
 
-[Unreleased]: https://github.com/gboulvin/gladys-philips-airfryer-nutriu/commits/main
+[Unreleased]: https://github.com/gboulvin/gladys-philips-airfryer-nutriu/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/gboulvin/gladys-philips-airfryer-nutriu/releases/tag/v1.1.0
