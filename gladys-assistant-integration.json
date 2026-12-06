@@ -3,177 +3,419 @@
   "type": "device",
   "name": "Philips Airfryer (NutriU)",
   "description": {
-    "en": "Friteuses Philips connectées",
-    "fr": "Intégration Philips Airfryer (NutriU) pour Gladys Assistant.",
-    "de": "Philips Airfryer (NutriU)-Integration für Gladys Assistant.",
-    "es": "Integración de Philips Airfryer (NutriU) para Gladys Assistant."
+    "en": "Control your connected Philips Airfryer locally (NutriU)",
+    "fr": "Pilotez en local votre friteuse Philips Airfryer connectée (NutriU)",
+    "de": "Steuern Sie Ihre vernetzte Philips Airfryer lokal (NutriU)",
+    "es": "Controle en local su freidora Philips Airfryer conectada (NutriU)"
   },
   "version": "1.0.0",
   "docker_image": "ghcr.io/gboulvin/gladys-philips-airfryer-nutriu:1.0.0",
   "gladys_version": ">=5.1.0",
   "cover_image": "https://raw.githubusercontent.com/gboulvin/gladys-philips-airfryer-nutriu/main/cover.png",
   "categories": ["appliances"],
-  "transports": ["local", "cloud"],
+  "transports": ["local"],
   "config_schema": [
     {
       "key": "intro",
       "type": "section",
-      "label": { "en": "Getting started", "fr": "Pour commencer" },
-      "description": {
-        "en": "The demo weather station reads real data from the free Open-Meteo API: pick the coordinates to observe. No account, no API key.",
-        "fr": "La station météo de démonstration lit de vraies données via l'API gratuite Open-Meteo : choisissez les coordonnées à observer. Pas de compte, pas de clé d'API."
+      "label": {
+        "en": "Getting started",
+        "fr": "Pour commencer",
+        "de": "Erste Schritte",
+        "es": "Primeros pasos"
       },
-      "links": [
-        {
-          "url": "https://open-meteo.com/en/docs",
-          "label": { "en": "Open-Meteo documentation", "fr": "Documentation Open-Meteo" }
-        }
-      ]
+      "description": {
+        "en": "The Airfryer is reached on your home network. Give it a fixed IP address on your router, and enter the client id and secret the NutriU app stores for it. Wake it by pressing its dial if it sleeps.",
+        "fr": "L'Airfryer est jointe sur votre réseau local. Donnez-lui une adresse IP fixe sur votre box, et saisissez l'identifiant et le secret client que l'application NutriU conserve pour elle. Réveillez-la en appuyant sur sa molette si elle est en veille.",
+        "de": "Die Airfryer wird in Ihrem Heimnetz angesprochen. Geben Sie ihr im Router eine feste IP-Adresse und tragen Sie Client-ID und Client-Secret ein, die die NutriU-App für sie speichert. Wecken Sie sie bei Bedarf durch Drücken des Drehreglers.",
+        "es": "La Airfryer se alcanza en su red local. Asígnele una IP fija en el router e indique el id y el secreto de cliente que la app NutriU guarda para ella. Despiértela pulsando su dial si está en reposo."
+      }
     },
     {
-      "key": "latitude",
-      "type": "number",
-      "label": { "en": "Latitude", "fr": "Latitude" },
-      "description": {
-        "en": "Latitude used for the demo weather sensor.",
-        "fr": "Latitude utilisée par le capteur météo de démonstration."
+      "key": "host",
+      "type": "string",
+      "label": {
+        "en": "Airfryer IP address",
+        "fr": "Adresse IP de l'Airfryer",
+        "de": "IP-Adresse der Airfryer",
+        "es": "Dirección IP de la Airfryer"
       },
-      "placeholder": { "en": "e.g. 48.8566", "fr": "ex. 48.8566" },
-      "required": true,
-      "default": 48.8566,
-      "min": -90,
-      "max": 90
+      "placeholder": {
+        "en": "e.g. 192.168.1.50",
+        "fr": "ex. 192.168.1.50",
+        "de": "z. B. 192.168.1.50",
+        "es": "p. ej. 192.168.1.50"
+      },
+      "required": true
     },
     {
-      "key": "longitude",
-      "type": "number",
-      "label": { "en": "Longitude", "fr": "Longitude" },
-      "description": {
-        "en": "Longitude used for the demo weather sensor.",
-        "fr": "Longitude utilisée par le capteur météo de démonstration."
+      "key": "client_id",
+      "type": "string",
+      "label": {
+        "en": "Client id",
+        "fr": "Identifiant client",
+        "de": "Client-ID",
+        "es": "Id de cliente"
       },
-      "placeholder": { "en": "e.g. 2.3522", "fr": "ex. 2.3522" },
-      "required": true,
-      "default": 2.3522,
-      "min": -180,
-      "max": 180
+      "description": {
+        "en": "Base64 value stored by the NutriU app (network_node.db).",
+        "fr": "Valeur base64 conservée par l'application NutriU (network_node.db).",
+        "de": "Base64-Wert der NutriU-App (network_node.db).",
+        "es": "Valor base64 guardado por la app NutriU (network_node.db)."
+      },
+      "required": true
     },
     {
-      "key": "unit",
+      "key": "client_secret",
+      "type": "secret",
+      "label": {
+        "en": "Client secret",
+        "fr": "Secret client",
+        "de": "Client-Secret",
+        "es": "Secreto de cliente"
+      },
+      "description": {
+        "en": "Base64 value stored by the NutriU app (network_node.db).",
+        "fr": "Valeur base64 conservée par l'application NutriU (network_node.db).",
+        "de": "Base64-Wert der NutriU-App (network_node.db).",
+        "es": "Valor base64 guardado por la app NutriU (network_node.db)."
+      },
+      "required": true
+    },
+    {
+      "key": "api_path",
       "type": "select",
-      "label": { "en": "Temperature unit", "fr": "Unité de température" },
+      "label": {
+        "en": "Model family",
+        "fr": "Famille de modèle",
+        "de": "Modellfamilie",
+        "es": "Familia de modelo"
+      },
+      "description": {
+        "en": "Pick Connected XXL (HD9880, HD9875) if the commands have no effect with the standard one.",
+        "fr": "Choisissez XXL connectée (HD9880, HD9875) si les commandes n'ont pas d'effet avec la famille standard.",
+        "de": "Wählen Sie Connected XXL (HD9880, HD9875), wenn die Befehle mit der Standardfamilie nichts bewirken.",
+        "es": "Elija XXL conectada (HD9880, HD9875) si los comandos no tienen efecto con la familia estándar."
+      },
       "required": false,
-      "default": "celsius",
+      "default": "airfryer",
       "options": [
-        { "value": "celsius", "label": { "en": "Celsius", "fr": "Celsius" } },
-        { "value": "fahrenheit", "label": { "en": "Fahrenheit", "fr": "Fahrenheit" } }
+        {
+          "value": "airfryer",
+          "label": {
+            "en": "Standard",
+            "fr": "Standard",
+            "de": "Standard",
+            "es": "Estándar"
+          }
+        },
+        {
+          "value": "venusaf",
+          "label": {
+            "en": "Connected XXL",
+            "fr": "XXL connectée",
+            "de": "Connected XXL",
+            "es": "XXL conectada"
+          }
+        }
       ]
     },
     {
       "key": "poll_frequency",
       "type": "number",
-      "label": { "en": "Refresh interval (s)", "fr": "Intervalle de rafraîchissement (s)" },
+      "label": {
+        "en": "Refresh interval (s)",
+        "fr": "Intervalle de lecture (s)",
+        "de": "Leseintervall (s)",
+        "es": "Intervalo de lectura (s)"
+      },
       "description": {
-        "en": "How often sensors are polled, in seconds (one minute minimum).",
-        "fr": "Fréquence d'interrogation des capteurs, en secondes (une minute minimum)."
+        "en": "How often the Airfryer is read, in seconds.",
+        "fr": "Fréquence de lecture de l'Airfryer, en secondes.",
+        "de": "Wie oft die Airfryer gelesen wird, in Sekunden.",
+        "es": "Frecuencia de lectura de la Airfryer, en segundos."
       },
       "required": false,
-      "default": 300,
-      "min": 60,
-      "max": 3600
+      "default": 20,
+      "min": 10,
+      "max": 600
     }
   ],
   "actions": [
     {
-      "key": "test_weather",
-      "label": { "en": "Test the weather provider", "fr": "Tester le fournisseur météo" },
+      "key": "test_connection",
+      "label": {
+        "en": "Test the connection",
+        "fr": "Tester la connexion",
+        "de": "Verbindung testen",
+        "es": "Probar la conexión"
+      },
       "timeout_seconds": 30
-    },
-    {
-      "key": "identify",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ]
     }
   ],
   "scene_triggers": [
     {
-      "key": "motion_detected",
-      "label": { "en": "Motion detected", "fr": "Mouvement détecté" },
+      "key": "cooking_started",
+      "label": {
+        "en": "Cooking started",
+        "fr": "Cuisson démarrée",
+        "de": "Garen gestartet",
+        "es": "Cocción iniciada"
+      },
       "description": {
-        "en": "A demo motion sensor saw a person or an animal move.",
-        "fr": "Un détecteur de démonstration a vu bouger une personne ou un animal."
+        "en": "The Airfryer started cooking.",
+        "fr": "L'Airfryer a démarré une cuisson.",
+        "de": "Die Airfryer hat mit dem Garen begonnen.",
+        "es": "La Airfryer ha empezado a cocinar."
       },
       "fields": [
         {
           "key": "device",
           "type": "select",
           "source": "devices",
-          "label": { "en": "Sensor", "fr": "Détecteur" }
-        },
-        {
-          "key": "target",
-          "type": "multi_select",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" },
-          "options": [
-            { "value": "person", "label": { "en": "Person", "fr": "Personne" } },
-            { "value": "animal", "label": { "en": "Animal", "fr": "Animal" } }
-          ]
+          "label": {
+            "en": "Airfryer",
+            "fr": "Airfryer",
+            "de": "Airfryer",
+            "es": "Airfryer"
+          }
         }
       ],
       "variables": [
         {
-          "key": "target",
-          "type": "string",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" }
+          "key": "temperature",
+          "type": "number",
+          "label": {
+            "en": "Temperature",
+            "fr": "Température",
+            "de": "Temperatur",
+            "es": "Temperatura"
+          }
+        },
+        {
+          "key": "duration_minutes",
+          "type": "number",
+          "label": {
+            "en": "Duration (min)",
+            "fr": "Durée (min)",
+            "de": "Dauer (Min.)",
+            "es": "Duración (min)"
+          }
+        }
+      ]
+    },
+    {
+      "key": "cooking_finished",
+      "label": {
+        "en": "Cooking finished",
+        "fr": "Cuisson terminée",
+        "de": "Garen beendet",
+        "es": "Cocción terminada"
+      },
+      "description": {
+        "en": "The Airfryer finished its program.",
+        "fr": "L'Airfryer a terminé son programme.",
+        "de": "Die Airfryer hat ihr Programm beendet.",
+        "es": "La Airfryer ha terminado su programa."
+      },
+      "fields": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Airfryer",
+            "fr": "Airfryer",
+            "de": "Airfryer",
+            "es": "Airfryer"
+          }
+        }
+      ],
+      "variables": [
+        {
+          "key": "temperature",
+          "type": "number",
+          "label": {
+            "en": "Temperature",
+            "fr": "Température",
+            "de": "Temperatur",
+            "es": "Temperatura"
+          }
+        },
+        {
+          "key": "duration_minutes",
+          "type": "number",
+          "label": {
+            "en": "Duration (min)",
+            "fr": "Durée (min)",
+            "de": "Dauer (Min.)",
+            "es": "Duración (min)"
+          }
         }
       ]
     }
   ],
   "scene_actions": [
     {
-      "key": "identify_device",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "description": {
-        "en": "Make a device signal itself (the demo light blinks).",
-        "fr": "Fait se signaler un appareil (la lampe de démonstration clignote)."
+      "key": "start_cooking",
+      "label": {
+        "en": "Start cooking",
+        "fr": "Démarrer une cuisson",
+        "de": "Garen starten",
+        "es": "Iniciar cocción"
       },
-      "timeout_seconds": 15,
+      "description": {
+        "en": "Set the temperature and duration, then start.",
+        "fr": "Règle la température et la durée, puis démarre.",
+        "de": "Stellt Temperatur und Dauer ein und startet.",
+        "es": "Ajusta temperatura y duración y arranca."
+      },
+      "timeout_seconds": 20,
       "fields": [
         {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
+          "key": "temperature",
+          "type": "number",
+          "label": {
+            "en": "Temperature (°C)",
+            "fr": "Température (°C)",
+            "de": "Temperatur (°C)",
+            "es": "Temperatura (°C)"
+          },
+          "required": true,
+          "default": 180,
+          "min": 40,
+          "max": 250
+        },
+        {
+          "key": "minutes",
+          "type": "number",
+          "label": {
+            "en": "Duration (min)",
+            "fr": "Durée (min)",
+            "de": "Dauer (Min.)",
+            "es": "Duración (min)"
+          },
+          "required": true,
+          "default": 15,
+          "min": 1,
+          "max": 240
         }
       ],
       "outputs": [
         {
-          "key": "signalled",
+          "key": "cooking",
           "type": "boolean",
-          "label": { "en": "Device signalled", "fr": "Appareil signalé" }
+          "label": {
+            "en": "Cooking",
+            "fr": "En cuisson",
+            "de": "Gart",
+            "es": "Cocinando"
+          }
+        }
+      ]
+    },
+    {
+      "key": "pause_cooking",
+      "label": {
+        "en": "Pause cooking",
+        "fr": "Mettre la cuisson en pause",
+        "de": "Garen pausieren",
+        "es": "Pausar la cocción"
+      },
+      "description": {
+        "en": "Pause the current cooking.",
+        "fr": "Met la cuisson en cours en pause.",
+        "de": "Pausiert das laufende Garen.",
+        "es": "Pausa la cocción en curso."
+      },
+      "timeout_seconds": 20,
+      "outputs": [
+        {
+          "key": "cooking",
+          "type": "boolean",
+          "label": {
+            "en": "Cooking",
+            "fr": "En cuisson",
+            "de": "Gart",
+            "es": "Cocinando"
+          }
+        }
+      ]
+    },
+    {
+      "key": "stop_cooking",
+      "label": {
+        "en": "Stop cooking",
+        "fr": "Arrêter la cuisson",
+        "de": "Garen beenden",
+        "es": "Parar la cocción"
+      },
+      "description": {
+        "en": "Stop the program and go back to the menu.",
+        "fr": "Arrête le programme et revient au menu.",
+        "de": "Beendet das Programm und kehrt zum Menü zurück.",
+        "es": "Detiene el programa y vuelve al menú."
+      },
+      "timeout_seconds": 20,
+      "outputs": [
+        {
+          "key": "cooking",
+          "type": "boolean",
+          "label": {
+            "en": "Cooking",
+            "fr": "En cuisson",
+            "de": "Gart",
+            "es": "Cocinando"
+          }
+        }
+      ]
+    },
+    {
+      "key": "power_off",
+      "label": {
+        "en": "Turn the Airfryer off",
+        "fr": "Éteindre l'Airfryer",
+        "de": "Airfryer ausschalten",
+        "es": "Apagar la Airfryer"
+      },
+      "description": {
+        "en": "Put the Airfryer in standby.",
+        "fr": "Met l'Airfryer en veille.",
+        "de": "Schaltet die Airfryer in den Standby.",
+        "es": "Pone la Airfryer en reposo."
+      },
+      "timeout_seconds": 20,
+      "outputs": [
+        {
+          "key": "cooking",
+          "type": "boolean",
+          "label": {
+            "en": "Cooking",
+            "fr": "En cuisson",
+            "de": "Gart",
+            "es": "Cocinando"
+          }
         }
       ]
     }
   ],
   "widgets": [
     {
-      "key": "demo_status",
-      "label": { "en": "Demo status", "fr": "État de la démo" },
+      "key": "airfryer_status",
+      "label": {
+        "en": "Airfryer",
+        "fr": "Airfryer",
+        "de": "Airfryer",
+        "es": "Airfryer"
+      },
       "description": {
-        "en": "Live temperature and plug power, plug connection and observed location.",
-        "fr": "Température et puissance en direct, connexion de la prise, position observée."
+        "en": "State, temperature and remaining time, with a stop button.",
+        "fr": "État, température et temps restant, avec un bouton d'arrêt.",
+        "de": "Status, Temperatur und Restzeit mit Stopp-Taste.",
+        "es": "Estado, temperatura y tiempo restante, con botón de parada."
       },
       "icon": "activity",
-      "action_timeout_seconds": 15
+      "action_timeout_seconds": 20
     }
   ]
 }
