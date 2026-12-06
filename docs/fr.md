@@ -1,21 +1,34 @@
 # Philips Airfryer (NutriU)
 
-Intégration Philips Airfryer (NutriU) pour Gladys Assistant.
+Pilotez votre friteuse Philips Airfryer connectée depuis Gladys, en local, sur votre réseau domestique.
 
 ## Installation
 
-1. Dans Gladys, ouvrez **Intégrations**, puis le store des intégrations externes.
-2. Cherchez **Philips Airfryer (NutriU)** et cliquez sur **Installer**.
-3. Attendez que le conteneur démarre : l'intégration apparaît dans la liste.
+Dans Gladys, ouvrez **Intégrations**, puis la boutique des intégrations externes. Cherchez **Philips Airfryer (NutriU)** et cliquez sur **Installer**. Attendez le démarrage du conteneur.
 
 ## Configuration
 
-Ouvrez l'onglet **Configuration** de l'intégration et remplissez les champs demandés. Chaque champ est expliqué directement à l'écran. Enregistrez : l'intégration se connecte et affiche son état.
+Donnez à l'Airfryer une adresse IP fixe sur votre box, puis remplissez l'onglet **Configuration** :
+
+- **Adresse IP de l'Airfryer** ;
+- **Identifiant client** et **Secret client** : les valeurs base64 que l'application NutriU conserve pour l'appareil (dans son fichier `network_node.db`). Le secret est stocké comme secret par Gladys et jamais journalisé ;
+- **Famille de modèle** : _Standard_ (`airfryer`), ou _XXL connectée_ (`venusaf`, HD9880 et HD9875) si les commandes n'ont aucun effet ;
+- **Intervalle de lecture** : fréquence de lecture de l'appareil (10 s à 10 min).
+
+**Tester la connexion** permet de vérifier. L'Airfryer se met en veille au bout d'un moment et quitte le Wi-Fi : appuyez sur sa molette pour la réveiller.
 
 ## Utilisation
 
-Les appareils trouvés par l'intégration apparaissent dans Gladys. Vous pouvez les ajouter à vos tableaux de bord et les utiliser dans vos scènes.
+Ajoutez l'appareil **Philips Airfryer** depuis l'onglet Découverte. Il expose l'interrupteur d'alimentation, un interrupteur de cuisson (pause / reprise), la température, le temps restant, le capteur de tiroir et l'état en texte. Tout est lu et commandé en local, sans cloud.
+
+## Scènes et tableaux de bord
+
+**Déclencheurs** : _Cuisson démarrée_ et _Cuisson terminée_ (variables `temperature` et `duration_minutes` ; filtre par appareil).
+
+**Actions** : _Démarrer une cuisson_ (température et durée), _Mettre la cuisson en pause_, _Arrêter la cuisson_ et _Éteindre l'Airfryer_, qui indiquent chacune si l'appareil cuit encore.
+
+**Widget** : _Airfryer_ affiche l'état, la température et le temps restant en direct, avec un bouton d'arrêt de la cuisson.
 
 ## Aide
 
-Une question ou un problème ? Posez-la sur le [forum de la communauté Gladys](https://community.gladysassistant.com) ou ouvrez une issue sur le [dépôt GitHub](https://github.com/gboulvin/gladys-philips-airfryer-nutriu/issues).
+Une question ou un problème ? Demandez sur le [forum de la communauté Gladys](https://community.gladysassistant.com) ou ouvrez un ticket sur le [dépôt GitHub](https://github.com/gboulvin/gladys-philips-airfryer-nutriu/issues).

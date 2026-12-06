@@ -1,93 +1,64 @@
-import { test } from 'node:test';
+import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { createFakeGladys } from '@gladysassistant/integration-sdk/testing';
-import { DEVICE_BLUEPRINTS } from '../src/devices/index.js';
-import { MOTION_DETECTED_TRIGGER, motionSensor } from '../src/devices/motionSensor.js';
 import { SCENE_ACTIONS } from '../src/scenes.js';
 import { normalizeConfig } from '../src/config.js';
+import { resetTransitions, setRequestImpl } from '../src/devices/airfryer.js';
+import { CREDENTIALS, fakeAirfryer } from './helpers.js';
 
 const manifest = JSON.parse(
   await readFile(new URL('../gladys-assistant-integration.json', import.meta.url), 'utf8'),
 );
-const config = normalizeConfig();
+const config = normalizeConfig(CREDENTIALS);
+let gladys;
+let fake;
 
-const declarationOf = (list, key) => manifest[list].find((entry) => entry.key === key);
-const keysOf = (list) => (list ?? []).map((entry) => entry.key);
-const deviceIdOf = (gladys, key) =>
-  DEVICE_BLUEPRINTS.find((bp) => bp.key === key).deviceExternalId(gladys);
-
-// Let the async interval callback run to completion.
-const flush = () => new Promise((resolve) => setImmediate(resolve));
-
-test('the motion sensor fires one motion_detected event per detection, none on the clear', async (t) => {
-  t.mock.timers.enable({ apis: ['setInterval', 'setTimeout'] });
-  const gladys = createFakeGladys();
-  const stopPush = motionSensor.startPush(gladys, config);
-  try {
-    t.mock.timers.tick(60_000);
-    await flush();
-    assert.equal(gladys.fake.sceneEvents.length, 1, 'one detection, one event');
-    assert.equal(gladys.fake.sceneEvents[0].key, MOTION_DETECTED_TRIGGER);
-    assert.equal(gladys.fake.states.at(-1).state, 1, 'the state is still published');
-
-    t.mock.timers.tick(10_000);
-    await flush();
-    assert.equal(gladys.fake.states.at(-1).state, 0, 'the detection is cleared');
-    assert.equal(gladys.fake.sceneEvents.length, 1, 'the clear fires no event');
-  } finally {
-    stopPush();
-  }
+beforeEach(() => {
+  gladys = createFakeGladys();
+  fake = fakeAirfryer();
+  setRequestImpl(fake.request);
+  resetTransitions();
 });
 
-test('motion_detected data only carries keys the trigger declares', async (t) => {
-  t.mock.timers.enable({ apis: ['setInterval', 'setTimeout'] });
-  const gladys = createFakeGladys();
-  const stopPush = motionSensor.startPush(gladys, config);
-  try {
-    t.mock.timers.tick(60_000);
-    await flush();
-  } finally {
-    stopPush();
+const outputKeys = (key) =>
+  manifest.scene_actions.find((a) => a.key === key).outputs.map((o) => o.key);
+
+test('start_cooking runs the program and returns the declared outputs', async () => {
+  const outputs = await SCENE_ACTIONS.start_cooking(gladys, {
+    fields: { temperature: 200, minutes: 8 },
+    config,
+  });
+  assert.deepEqual(outputs, { cooking: true });
+  assert.equal(fake.commands.at(-1).status, 'cooking');
+  assert.ok(fake.commands.some((c) => c.temp === 200 && c.total_time === 480));
+});
+
+test('stop_cooking, pause_cooking and power_off answer only declared outputs', async () => {
+  for (const key of ['stop_cooking', 'pause_cooking', 'power_off']) {
+    fake.status = { status: 'cooking' };
+    const outputs = await SCENE_ACTIONS[key](gladys, { fields: {}, config });
+    for (const k of Object.keys(outputs)) assert.ok(outputKeys(key).includes(k), `${key}.${k}`);
   }
-  const [{ data }] = gladys.fake.sceneEvents;
-  const trigger = declarationOf('scene_triggers', MOTION_DETECTED_TRIGGER);
-  // The core keeps the `fields` keys (filters) and the `variables` keys
-  // (exposed to the scene): any other key would be silently dropped.
-  const declared = [...keysOf(trigger.fields), ...keysOf(trigger.variables)];
-  for (const [key, value] of Object.entries(data)) {
-    assert.ok(declared.includes(key), `data.${key} is not declared, the core would drop it`);
-    assert.ok(value === null || typeof value !== 'object', `data.${key} must be a primitive`);
-  }
-  // A `"source": "devices"` filter stores a device external_id.
-  assert.equal(data.device, deviceIdOf(gladys, 'motion-sensor'));
-  const targets = trigger.fields.find((field) => field.key === 'target').options;
-  assert.ok(
-    targets.some((option) => option.value === data.target),
-    `data.target "${data.target}" must be one of the filter options`,
+  assert.equal(fake.status.status, 'powersave');
+});
+
+test('a scene action fails visibly when the integration is not configured', async () => {
+  await assert.rejects(
+    SCENE_ACTIONS.stop_cooking(gladys, { fields: {}, config: normalizeConfig() }),
+    /not configured/,
   );
 });
 
-test('identify_device signals the chosen device and returns the declared outputs', async () => {
-  const gladys = createFakeGladys();
-  const outputs = await SCENE_ACTIONS.identify_device(gladys, {
-    fields: { device: deviceIdOf(gladys, 'light') },
-    config,
-  });
-  assert.deepEqual(outputs, { signalled: true });
-  const declared = keysOf(declarationOf('scene_actions', 'identify_device').outputs);
-  for (const key of Object.keys(outputs)) {
-    assert.ok(declared.includes(key), `output "${key}" is not declared, the core would drop it`);
-  }
+test('a scene action fails when the appliance refuses the credentials', async () => {
+  const bad = normalizeConfig({ ...CREDENTIALS, client_secret: 'd3Jvbmc=' });
+  await assert.rejects(SCENE_ACTIONS.stop_cooking(gladys, { fields: {}, config: bad }), /refused/);
 });
 
-test('identify_device reports a device that cannot signal itself through its output', async () => {
-  // Not a failure: a scene action is never a condition, the scene author
-  // gates the following actions on the output instead.
-  const gladys = createFakeGladys();
-  const outputs = await SCENE_ACTIONS.identify_device(gladys, {
-    fields: { device: deviceIdOf(gladys, 'weather-station') },
-    config,
-  });
-  assert.deepEqual(outputs, { signalled: false });
+test('every declared scene action field matches what the handler reads', () => {
+  const start = manifest.scene_actions.find((a) => a.key === 'start_cooking');
+  assert.deepEqual(
+    start.fields.map((f) => f.key),
+    ['temperature', 'minutes'],
+  );
 });

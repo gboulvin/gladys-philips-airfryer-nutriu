@@ -12,6 +12,16 @@ the notes of the version's GitHub Release.
 
 ### Added
 
-- First version of the Philips Airfryer (NutriU) integration, created from the Gladys JavaScript template.
+- Local control of a connected Philips Airfryer (NutriU): power and cooking switches, temperature, remaining time, drawer sensor and state, read over the home network (HTTPS, Philips-Condor challenge), no cloud.
+- Scene triggers `cooking_started` and `cooking_finished`, scene actions to start, pause, stop and power off, an "Airfryer" dashboard widget and a "Test the connection" button.
+- Manifest texts and documentation in English, French, German and Spanish.
+
+### Changed
+
+- `@gladysassistant/integration-sdk` checked against the latest release (0.16.1).
+
+### Removed
+
+- The template demo devices, weather provider, scene entries and widget.
 
 [Unreleased]: https://github.com/gboulvin/gladys-philips-airfryer-nutriu/commits/main
